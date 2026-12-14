@@ -114,8 +114,8 @@ export function App() {
             style={{
               padding: '12px 14px',
               background: 'var(--lime-soft)',
-              borderColor: 'rgba(163, 230, 53, 0.35)',
-              color: 'var(--lime)',
+              borderColor: '#86efac',
+              color: 'var(--lime-strong)',
               fontWeight: 700,
               fontSize: '13.5px',
             }}

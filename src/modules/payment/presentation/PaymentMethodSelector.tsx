@@ -85,13 +85,13 @@ export function PaymentMethodSelector({
                 padding: '10px 12px',
                 borderRadius: '12px',
                 border: active ? '1.5px solid var(--lime)' : '1px solid var(--border-strong)',
-                background: active ? 'var(--lime-soft)' : 'var(--bg)',
+                background: active ? 'var(--lime-soft)' : 'var(--surface)',
                 cursor: 'pointer',
                 textAlign: 'left',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <Icon size={18} color={active ? '#a3e635' : '#94a3b8'} />
+                <Icon size={18} color={active ? '#15803d' : '#64748b'} />
                 <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text)' }}>
                   {opt.title}
                 </span>

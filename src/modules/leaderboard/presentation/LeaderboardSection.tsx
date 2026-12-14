@@ -98,11 +98,11 @@ export function LeaderboardSection({ challenge, snapshot }: LeaderboardSectionPr
                     fontSize: '13px',
                     color:
                       entry.rank === 1
-                        ? 'var(--gold)'
+                        ? '#d97706'
                         : entry.rank === 2
-                        ? '#cbd5e1'
+                        ? '#475569'
                         : entry.rank === 3
-                        ? '#fb923c'
+                        ? '#c2410c'
                         : 'var(--text-muted)',
                   }}
                 >

@@ -56,7 +56,7 @@ export function ProgressTracker({ challenge }: ProgressTrackerProps) {
       <div
         style={{
           height: '6px',
-          background: 'rgba(255, 255, 255, 0.06)',
+          background: '#f1f5f9',
           borderRadius: '999px',
           overflow: 'hidden',
           marginBottom: '18px',
