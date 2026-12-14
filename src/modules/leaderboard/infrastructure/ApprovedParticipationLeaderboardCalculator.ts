@@ -14,7 +14,7 @@ function aggregateAndRank(
   items: ParticipationProps[],
   keyFn: (item: ParticipationProps) => string,
   labelFn: (item: ParticipationProps) => { label: string; subLabel: string },
-  limit = 10
+  limit = 50
 ): LeaderboardEntry[] {
   const map = new Map<string, Bucket>();
 

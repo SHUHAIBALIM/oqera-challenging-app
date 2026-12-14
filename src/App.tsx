@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Shield, ArrowRight } from 'lucide-react';
+import { Shield, ArrowRight, Share2, Check } from 'lucide-react';
 import { createAppContainer } from './shared/infrastructure/di/Container';
 import type { ChallengeDTO } from './modules/challenge/application/ChallengeDTO';
 import { ChallengeBanner } from './modules/challenge/presentation/ChallengeBanner';
@@ -41,6 +41,7 @@ export function App() {
   const [completedEntry, setCompletedEntry] = useState<ParticipationDTO | null>(null);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const refreshData = useCallback(async () => {
@@ -105,91 +106,95 @@ export function App() {
     setShowAdminPanel(false);
   };
 
+  const handleShareLink = async () => {
+    if (!activeChallenge) return;
+    const url = `${window.location.origin}${import.meta.env.BASE_URL}${activeChallenge.shortCode}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+      showToast(`Link copied: /${activeChallenge.shortCode}`);
+    } catch {
+      // Clipboard fallback ignored
+    }
+  };
+
   return (
-    <div style={{ minHeight: '100vh', paddingBottom: '92px' }}>
-      <main className="container" style={{ marginTop: '16px', display: 'grid', gap: '16px' }}>
-        {toast && (
-          <div
-            className="app-card"
-            style={{
-              padding: '12px 14px',
-              background: 'var(--lime-soft)',
-              borderColor: '#86efac',
-              color: 'var(--lime-strong)',
-              fontWeight: 700,
-              fontSize: '13.5px',
-            }}
-          >
-            {toast}
-          </div>
-        )}
-
-        {activeChallenge && (
-          <>
-            <ChallengeBanner
-              activeChallenge={activeChallenge}
-              onParticipateClick={() => setShowParticipateModal(true)}
-            />
-
-            <ProgressTracker challenge={activeChallenge} />
-
-            {admin && showAdminPanel && (
-              <AdminDashboard
-                admin={admin}
-                challenges={challenges}
-                challenge={activeChallenge}
-                participations={participations}
-                setActiveChallenge={container.setActiveChallenge}
-                createParticipation={container.createParticipation}
-                updateParticipation={container.updateParticipation}
-                reviewPayment={container.reviewPayment}
-                onOpenDocuments={(entry) => setCompletedEntry(entry)}
-                onLogout={handleLogout}
-                onActionMessage={showToast}
-              />
-            )}
-
-            <LeaderboardSection challenge={activeChallenge} snapshot={leaderboard} />
-
-            <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '4px' }}>
-              <button
-                type="button"
-                className="btn btn-outline btn-sm"
-                onClick={handleAdminClick}
-                style={{ opacity: 0.65 }}
-              >
-                <Shield size={13} />
-                {admin ? (showAdminPanel ? 'Close Admin' : 'Admin') : 'Admin'}
-              </button>
-            </div>
-          </>
-        )}
-      </main>
+    <div className="app-shell">
+      {toast && (
+        <div
+          className="app-card"
+          style={{
+            padding: '11px 14px',
+            background: 'var(--lime-soft)',
+            borderColor: '#86efac',
+            color: 'var(--lime-strong)',
+            fontWeight: 700,
+            fontSize: '13px',
+          }}
+        >
+          {toast}
+        </div>
+      )}
 
       {activeChallenge && (
-        <div className="mobile-sticky-cta">
-          <div>
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700 }}>
-              {activeChallenge.type === 'QUANTITY_BASED'
-                ? `1 ${activeChallenge.unitLabel.slice(0, -1)}`
-                : 'Contribute'}
-            </div>
-            <div style={{ fontSize: '17px', fontWeight: 800, color: 'var(--lime)' }}>
-              {activeChallenge.type === 'QUANTITY_BASED'
-                ? `₹${activeChallenge.unitPrice}`
-                : 'Any Amount'}
-            </div>
-          </div>
+        <>
+          <ChallengeBanner activeChallenge={activeChallenge} />
+
+          <ProgressTracker challenge={activeChallenge} />
+
+          {admin && showAdminPanel && (
+            <AdminDashboard
+              admin={admin}
+              challenges={challenges}
+              challenge={activeChallenge}
+              participations={participations}
+              setActiveChallenge={container.setActiveChallenge}
+              createParticipation={container.createParticipation}
+              updateParticipation={container.updateParticipation}
+              reviewPayment={container.reviewPayment}
+              onOpenDocuments={(entry) => setCompletedEntry(entry)}
+              onLogout={handleLogout}
+              onActionMessage={showToast}
+            />
+          )}
+
+          <LeaderboardSection challenge={activeChallenge} snapshot={leaderboard} />
+        </>
+      )}
+
+      {activeChallenge && (
+        <nav className="app-bottom-bar" aria-label="App navigation">
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={handleShareLink}
+            title="Copy short link"
+            style={{ minWidth: '44px', padding: '0 10px' }}
+          >
+            {copiedLink ? <Check size={16} color="var(--lime)" /> : <Share2 size={16} />}
+          </button>
+
           <button
             type="button"
             className="btn btn-primary"
-            style={{ flex: 1, minHeight: '46px' }}
+            style={{ flex: 1, minHeight: '46px', fontSize: '15px' }}
             onClick={() => setShowParticipateModal(true)}
           >
-            Pay / Participate Now
+            Pay / Participate
             <ArrowRight size={16} />
           </button>
-        </div>
+
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={handleAdminClick}
+            title="Admin"
+            style={{ minWidth: '44px', padding: '0 10px' }}
+          >
+            <Shield size={16} />
+          </button>
+        </nav>
       )}
 
       {showParticipateModal && activeChallenge && (

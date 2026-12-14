@@ -3,141 +3,100 @@ import type { IParticipationRepository } from '../domain/IParticipationRepositor
 import { Participation, type ParticipationProps } from '../domain/Participation';
 import { PaymentStatus } from '../domain/PaymentStatus';
 
-const STORAGE_KEY = 'oqera_participations_v4';
+const STORAGE_KEY = 'oqera_participations_v5';
+
+const SEED_NAMES = [
+  'Shihab Kanhangad', 'Fathima Nizar', 'Rashid Pallikkara', 'Salmanul Faris', 'Amina Beevi',
+  'Muhammed Ashiq', 'Naufal Hosdurg', 'Raniya K', 'Ibrahim Kutty', 'Safwan Alamippalli',
+  'Hisham Nileshwar', 'Suhaila M', 'Anas Ajanur', 'Fayis Udma', 'Jaseela P',
+  'Shareef Madikai', 'Afsal Pullur', 'Nidha Periye', 'Muneer Cheruvathur', 'Zainaba K',
+  'Shafeeq Padannakkad', 'Ramees Mavungal', 'Haseena T', 'Adil Kanhangad', 'Firoz Bella',
+  'Nabeel Kottachery', 'Shameema P', 'Basheer Kallooravi', 'Junaid Manikoth', 'Aysha N',
+  'Sameer Kovval', 'Rizwan Balla', 'Sajida K', 'Thoufeeq Chithari', 'Irshad Bekal',
+  'Fawaz Kottikulam', 'Nusrath M', 'Ashraf Trikaripur', 'Haris Padne', 'Suhail K',
+  'Mubashir Panathady', 'Ziyad Parappa', 'Shabana P', 'Mansoor Vellarikundu', 'Yaseen Balal',
+  'Niyas Karindalam', 'Fathimathul Zuhra', 'Kareem Kinanoor', 'Sabith Kayyur', 'Rasiya C',
+];
+
+const SEED_UNITS = [
+  { locality: 'Alamippalli', ward: 'Ward 12', panchayat: 'Kanhangad Municipality' },
+  { locality: 'Hosdurg', ward: 'Ward 06', panchayat: 'Kanhangad Municipality' },
+  { locality: 'Pallikkara', ward: 'Ward 03', panchayat: 'Pallikkara Panchayat' },
+  { locality: 'Nileshwar', ward: 'Ward 09', panchayat: 'Nileshwar Municipality' },
+  { locality: 'Ajanur', ward: 'Ward 15', panchayat: 'Ajanur Panchayat' },
+  { locality: 'Udma', ward: 'Ward 04', panchayat: 'Udma Panchayat' },
+  { locality: 'Madikai', ward: 'Ward 07', panchayat: 'Madikai Panchayat' },
+  { locality: 'Pullur', ward: 'Ward 11', panchayat: 'Pullur Periye Panchayat' },
+  { locality: 'Mavungal', ward: 'Ward 18', panchayat: 'Kanhangad Municipality' },
+  { locality: 'Padannakkad', ward: 'Ward 14', panchayat: 'Kanhangad Municipality' },
+  { locality: 'Kottachery', ward: 'Ward 10', panchayat: 'Kanhangad Municipality' },
+  { locality: 'Bekal', ward: 'Ward 02', panchayat: 'Pallikkara Panchayat' },
+  { locality: 'Chithari', ward: 'Ward 08', panchayat: 'Ajanur Panchayat' },
+  { locality: 'Cheruvathur', ward: 'Ward 05', panchayat: 'Cheruvathur Panchayat' },
+  { locality: 'Periye', ward: 'Ward 13', panchayat: 'Pullur Periye Panchayat' },
+];
 
 function buildSeedParticipations(): ParticipationProps[] {
   const now = new Date();
   const todayIso = now.toISOString();
   const yesterdayIso = new Date(now.getTime() - 86400_000).toISOString();
 
-  return [
-    {
-      id: 'part_seed_khgd_1',
+  const entries: ParticipationProps[] = SEED_NAMES.map((name, idx) => {
+    const unit = SEED_UNITS[idx % SEED_UNITS.length]!;
+    const qty = [50, 35, 25, 20, 15, 10, 8, 5, 4, 3, 2, 1][idx % 12]!;
+    const isToday = idx < 42;
+    const isPending = idx >= 48;
+
+    return {
+      id: `part_seed_khgd_${idx + 1}`,
       challengeId: 'chal-biryani-kanhangad-2026',
-      participantName: 'Shihab Kanhangad',
-      phoneNumber: '+91 98955 90610',
-      quantity: 25,
-      amount: 3000,
+      participantName: name,
+      phoneNumber: `+91 98${String(47000000 + idx * 12345).slice(0, 8)}`,
+      quantity: qty,
+      amount: qty * 120,
       location: {
-        locality: 'Alamippalli',
-        ward: 'Ward 12',
-        panchayatOrMunicipality: 'Kanhangad Municipality',
+        locality: unit.locality,
+        ward: unit.ward,
+        panchayatOrMunicipality: unit.panchayat,
         district: 'Kasaragod',
         state: 'Kerala',
       },
-      paymentMethod: 'RAZORPAY_GATEWAY',
-      paymentStatus: 'APPROVED',
-      transactionRef: 'pay_rzp_KHGD01',
+      paymentMethod: isPending
+        ? idx % 2 === 0
+          ? 'DIRECT_UPI'
+          : 'CASH_VOLUNTEER'
+        : 'RAZORPAY_GATEWAY',
+      paymentStatus: isPending ? 'PENDING' : 'APPROVED',
+      transactionRef: isPending ? `43499911${idx}` : `pay_rzp_KHGD${idx + 1}`,
       isManualEntry: false,
-      createdAt: todayIso,
-      updatedAt: todayIso,
+      createdAt: isToday ? todayIso : yesterdayIso,
+      updatedAt: isToday ? todayIso : yesterdayIso,
+    };
+  });
+
+  entries.push({
+    id: 'part_seed_tvnr_1',
+    challengeId: 'chal-dates-tavanur-2026',
+    participantName: 'Muhammed Ashiq',
+    phoneNumber: '+91 98470 11223',
+    quantity: 20,
+    amount: 10000,
+    location: {
+      locality: 'Tavanur Town',
+      ward: 'Ward 04',
+      panchayatOrMunicipality: 'Tavanur Panchayat',
+      district: 'Malappuram',
+      state: 'Kerala',
     },
-    {
-      id: 'part_seed_khgd_2',
-      challengeId: 'chal-biryani-kanhangad-2026',
-      participantName: 'Fathima Nizar',
-      phoneNumber: '+91 90724 23705',
-      quantity: 15,
-      amount: 1800,
-      location: {
-        locality: 'Hosdurg',
-        ward: 'Ward 06',
-        panchayatOrMunicipality: 'Kanhangad Municipality',
-        district: 'Kasaragod',
-        state: 'Kerala',
-      },
-      paymentMethod: 'DIRECT_UPI',
-      paymentStatus: 'APPROVED',
-      transactionRef: '434918273645',
-      isManualEntry: false,
-      createdAt: todayIso,
-      updatedAt: todayIso,
-    },
-    {
-      id: 'part_seed_khgd_3',
-      challengeId: 'chal-biryani-kanhangad-2026',
-      participantName: 'Rashid Pallikkara',
-      phoneNumber: '+91 99477 71588',
-      quantity: 50,
-      amount: 6000,
-      location: {
-        locality: 'Pallikkara',
-        ward: 'Ward 03',
-        panchayatOrMunicipality: 'Pallikkara Panchayat',
-        district: 'Kasaragod',
-        state: 'Kerala',
-      },
-      paymentMethod: 'RAZORPAY_GATEWAY',
-      paymentStatus: 'APPROVED',
-      transactionRef: 'pay_rzp_KHGD03',
-      isManualEntry: false,
-      createdAt: yesterdayIso,
-      updatedAt: yesterdayIso,
-    },
-    {
-      id: 'part_seed_khgd_4',
-      challengeId: 'chal-biryani-kanhangad-2026',
-      participantName: 'Salmanul Faris',
-      phoneNumber: '+91 98471 33445',
-      quantity: 5,
-      amount: 600,
-      location: {
-        locality: 'Nileshwar',
-        ward: 'Ward 09',
-        panchayatOrMunicipality: 'Nileshwar Municipality',
-        district: 'Kasaragod',
-        state: 'Kerala',
-      },
-      paymentMethod: 'DIRECT_UPI',
-      paymentStatus: 'PENDING',
-      transactionRef: '434999112233',
-      isManualEntry: false,
-      createdAt: todayIso,
-      updatedAt: todayIso,
-    },
-    {
-      id: 'part_seed_khgd_5',
-      challengeId: 'chal-biryani-kanhangad-2026',
-      participantName: 'Amina Beevi',
-      phoneNumber: '+91 94471 77889',
-      quantity: 10,
-      amount: 1200,
-      location: {
-        locality: 'Ajanur',
-        ward: 'Ward 15',
-        panchayatOrMunicipality: 'Ajanur Panchayat',
-        district: 'Kasaragod',
-        state: 'Kerala',
-      },
-      paymentMethod: 'CASH_VOLUNTEER',
-      paymentStatus: 'PENDING',
-      transactionRef: 'CASH-KHGD05',
-      isManualEntry: false,
-      createdAt: todayIso,
-      updatedAt: todayIso,
-    },
-    {
-      id: 'part_seed_tvnr_1',
-      challengeId: 'chal-dates-tavanur-2026',
-      participantName: 'Muhammed Ashiq',
-      phoneNumber: '+91 98470 11223',
-      quantity: 20,
-      amount: 10000,
-      location: {
-        locality: 'Tavanur Town',
-        ward: 'Ward 04',
-        panchayatOrMunicipality: 'Tavanur Panchayat',
-        district: 'Malappuram',
-        state: 'Kerala',
-      },
-      paymentMethod: 'RAZORPAY_GATEWAY',
-      paymentStatus: 'APPROVED',
-      transactionRef: 'pay_rzp_TAV001',
-      isManualEntry: false,
-      createdAt: todayIso,
-      updatedAt: todayIso,
-    },
-  ];
+    paymentMethod: 'RAZORPAY_GATEWAY',
+    paymentStatus: 'APPROVED',
+    transactionRef: 'pay_rzp_TAV001',
+    isManualEntry: false,
+    createdAt: todayIso,
+    updatedAt: todayIso,
+  });
+
+  return entries;
 }
 
 export class LocalStorageParticipationRepository implements IParticipationRepository {
