@@ -3,19 +3,29 @@ import type { IParticipationRepository } from '../domain/IParticipationRepositor
 import { Participation, type ParticipationProps } from '../domain/Participation';
 import { PaymentStatus } from '../domain/PaymentStatus';
 
-const STORAGE_KEY = 'oqera_participations_v5';
+const STORAGE_KEY = 'oqera_participations_v6';
 
-const SEED_NAMES = [
-  'Shihab Kanhangad', 'Fathima Nizar', 'Rashid Pallikkara', 'Salmanul Faris', 'Amina Beevi',
-  'Muhammed Ashiq', 'Naufal Hosdurg', 'Raniya K', 'Ibrahim Kutty', 'Safwan Alamippalli',
-  'Hisham Nileshwar', 'Suhaila M', 'Anas Ajanur', 'Fayis Udma', 'Jaseela P',
-  'Shareef Madikai', 'Afsal Pullur', 'Nidha Periye', 'Muneer Cheruvathur', 'Zainaba K',
-  'Shafeeq Padannakkad', 'Ramees Mavungal', 'Haseena T', 'Adil Kanhangad', 'Firoz Bella',
-  'Nabeel Kottachery', 'Shameema P', 'Basheer Kallooravi', 'Junaid Manikoth', 'Aysha N',
-  'Sameer Kovval', 'Rizwan Balla', 'Sajida K', 'Thoufeeq Chithari', 'Irshad Bekal',
-  'Fawaz Kottikulam', 'Nusrath M', 'Ashraf Trikaripur', 'Haris Padne', 'Suhail K',
-  'Mubashir Panathady', 'Ziyad Parappa', 'Shabana P', 'Mansoor Vellarikundu', 'Yaseen Balal',
-  'Niyas Karindalam', 'Fathimathul Zuhra', 'Kareem Kinanoor', 'Sabith Kayyur', 'Rasiya C',
+const SEED_FIRST_NAMES = [
+  'Shihab', 'Fathima', 'Rashid', 'Salmanul', 'Amina', 'Muhammed', 'Naufal', 'Raniya',
+  'Ibrahim', 'Safwan', 'Hisham', 'Suhaila', 'Anas', 'Fayis', 'Jaseela', 'Shareef',
+  'Afsal', 'Nidha', 'Muneer', 'Zainaba', 'Shafeeq', 'Ramees', 'Haseena', 'Adil',
+  'Firoz', 'Nabeel', 'Shameema', 'Basheer', 'Junaid', 'Aysha', 'Sameer', 'Rizwan',
+  'Sajida', 'Thoufeeq', 'Irshad', 'Fawaz', 'Nusrath', 'Ashraf', 'Haris', 'Suhail',
+  'Mubashir', 'Ziyad', 'Shabana', 'Mansoor', 'Yaseen', 'Niyas', 'Zuhra', 'Kareem',
+  'Sabith', 'Rasiya', 'Jamal', 'Anees', 'Lubna', 'Shamseer', 'Rauf', 'Aslam',
+  'Hasna', 'Vahid', 'Shakir', 'Muneera', 'Danish', 'Sadiq', 'Hiba', 'Nizam',
+  'Farhan', 'Rukhiya', 'Ajmal', 'Shabeer', 'Thasni', 'Bilal', 'Ubaid', 'Fasila',
+  'Jafar', 'Noushad', 'Shaima', 'Azhar', 'Kabeer', 'Mufeeda', 'Salim', 'Nazeer',
+  'Shifana', 'Ameen', 'Jamsheer', 'Rubeena', 'Latheef', 'Sajid', 'Nafeesa', 'Hashim',
+  'Faisal', 'Sahla', 'Yoosuf', 'Musthafa', 'Jasna', 'Arshad', 'Shameer', 'Rafeena',
+  'Hameed', 'Savad', 'Anwar', 'Jaleel', 'Farsana', 'Shihad', 'Moidu', 'Hajara',
+];
+
+const SEED_SURNAMES = [
+  'Kanhangad', 'Nizar', 'Pallikkara', 'Faris', 'Beevi', 'Ashiq', 'Hosdurg', 'K',
+  'Kutty', 'Alamippalli', 'Nileshwar', 'M', 'Ajanur', 'Udma', 'P', 'Madikai',
+  'Pullur', 'Periye', 'Cheruvathur', 'Padannakkad', 'Mavungal', 'T', 'Bella',
+  'Kottachery', 'Kallooravi', 'Manikoth', 'Kovval', 'Balla', 'Chithari', 'Bekal',
 ];
 
 const SEED_UNITS = [
@@ -41,17 +51,18 @@ function buildSeedParticipations(): ParticipationProps[] {
   const todayIso = now.toISOString();
   const yesterdayIso = new Date(now.getTime() - 86400_000).toISOString();
 
-  const entries: ParticipationProps[] = SEED_NAMES.map((name, idx) => {
+  const entries: ParticipationProps[] = SEED_FIRST_NAMES.map((firstName, idx) => {
+    const surname = SEED_SURNAMES[idx % SEED_SURNAMES.length]!;
     const unit = SEED_UNITS[idx % SEED_UNITS.length]!;
-    const qty = [50, 35, 25, 20, 15, 10, 8, 5, 4, 3, 2, 1][idx % 12]!;
-    const isToday = idx < 42;
-    const isPending = idx >= 48;
+    const qty = [40, 25, 20, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1][idx % 13]!;
+    const isToday = idx < 100;
+    const isPending = idx >= 101;
 
     return {
       id: `part_seed_khgd_${idx + 1}`,
       challengeId: 'chal-biryani-kanhangad-2026',
-      participantName: name,
-      phoneNumber: `+91 98${String(47000000 + idx * 12345).slice(0, 8)}`,
+      participantName: `${firstName} ${surname}`,
+      phoneNumber: `+91 98${String(47000000 + idx * 13579).slice(0, 8)}`,
       quantity: qty,
       amount: qty * 120,
       location: {
