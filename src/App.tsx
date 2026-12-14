@@ -14,7 +14,10 @@ import { AdminDashboard } from './modules/auth/presentation/AdminDashboard';
 import { ParticipationSuccessModal } from './modules/document/presentation/ParticipationSuccessModal';
 
 function getShortCodeFromUrl(): string | undefined {
-  const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+  const rawPath = window.location.pathname;
+  const withoutBase = base && rawPath.startsWith(base) ? rawPath.slice(base.length) : rawPath;
+  const path = withoutBase.replace(/^\/+|\/+$/g, '');
   if (/^[a-z0-9]{4,5}$/i.test(path)) {
     return path.toLowerCase();
   }

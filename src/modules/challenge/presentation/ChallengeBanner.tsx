@@ -44,7 +44,7 @@ export function ChallengeBanner({ activeChallenge, onParticipateClick }: Challen
             }}
           >
             <img
-              src={activeChallenge.posterUrl}
+              src={`${import.meta.env.BASE_URL}${activeChallenge.posterUrl.replace(/^\/+/, '')}`}
               alt={activeChallenge.title}
               style={{
                 width: '100%',

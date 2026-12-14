@@ -166,7 +166,8 @@ export class CanvasDocumentGenerator implements IDocumentGenerator {
     // Challenge poster header image if available
     if (challenge.posterUrl) {
       try {
-        const posterImg = await loadImage(challenge.posterUrl);
+        const resolvedPoster = `${import.meta.env.BASE_URL}${challenge.posterUrl.replace(/^\/+/, '')}`;
+        const posterImg = await loadImage(resolvedPoster);
         ctx.save();
         drawRoundedRect(ctx, 64, 64, 952, 420, 22);
         ctx.clip();
