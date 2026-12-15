@@ -112,4 +112,90 @@ describe('OQERA ChallengePulse Clean Architecture Flow', () => {
     expect(activeOnes).toHaveLength(1);
     expect(activeOnes[0]?.id).toBe('chal-biryani-2026');
   });
+
+  it('prevents duplicate phone numbers within the same challenge while allowing across different challenges', async () => {
+    const container = createAppContainer(new SafeStorageAdapter());
+
+    const first = await container.createParticipation.execute({
+      challengeId: 'chal-biryani-2026',
+      participantName: 'Unique User',
+      phoneNumber: '+91 98950 12345',
+      quantityOrAmount: 2,
+      location: {
+        locality: 'Kottuli',
+        ward: 'Ward 01',
+        panchayatOrMunicipality: 'Kozhikode Corp',
+        district: 'Kozhikode',
+        state: 'Kerala',
+      },
+      paymentMethod: PaymentMethod.RAZORPAY_GATEWAY,
+    });
+    expect(first.ok).toBe(true);
+
+    const checkSame = await container.checkPhoneParticipation.execute(
+      'chal-biryani-2026',
+      '9895012345'
+    );
+    expect(checkSame.ok).toBe(true);
+    if (checkSame.ok) {
+      expect(checkSame.value.existingEntry).not.toBeNull();
+    }
+
+    const dupSame = await container.createParticipation.execute({
+      challengeId: 'chal-biryani-2026',
+      participantName: 'Unique User',
+      phoneNumber: '9895012345',
+      quantityOrAmount: 3,
+      location: {
+        locality: 'Kottuli',
+        ward: 'Ward 01',
+        panchayatOrMunicipality: 'Kozhikode Corp',
+        district: 'Kozhikode',
+        state: 'Kerala',
+      },
+      paymentMethod: PaymentMethod.RAZORPAY_GATEWAY,
+    });
+    expect(dupSame.ok).toBe(false);
+
+    const diffChallenge = await container.createParticipation.execute({
+      challengeId: 'chal-dates-tavanur-2026',
+      participantName: 'Unique User',
+      phoneNumber: '9895012345',
+      quantityOrAmount: 1,
+      location: {
+        locality: 'Tavanur',
+        ward: 'Ward 04',
+        panchayatOrMunicipality: 'Tavanur Panchayat',
+        district: 'Malappuram',
+        state: 'Kerala',
+      },
+      paymentMethod: PaymentMethod.RAZORPAY_GATEWAY,
+    });
+    expect(diffChallenge.ok).toBe(true);
+  });
+
+  it('allows Super Admin to create a challenge with UI template and hidden total amount', async () => {
+    const container = createAppContainer(new SafeStorageAdapter());
+    const res = await container.createChallenge.execute({
+      shortCode: 'new99',
+      organizationName: 'Test Org',
+      title: 'Winter Blanket Drive',
+      subtitle: '1 Blanket ₹300',
+      type: 'QUANTITY_BASED',
+      unitLabel: 'Blankets',
+      unitPrice: 300,
+      targetQuantity: 500,
+      targetAmount: 150000,
+      upiId: 'test@okicici',
+      upiPayeeName: 'Test Org',
+      uiTemplate: 'OCEAN_INDIGO',
+      showTotalAmountCollected: false,
+      makeActive: true,
+    });
+
+    expect(res.ok).toBe(true);
+    const active = await container.getChallenges.getByShortCodeOrActive('new99');
+    expect(active?.uiTemplate).toBe('OCEAN_INDIGO');
+    expect(active?.showTotalAmountCollected).toBe(false);
+  });
 });

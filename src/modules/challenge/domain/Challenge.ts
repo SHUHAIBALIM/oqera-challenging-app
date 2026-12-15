@@ -2,6 +2,7 @@ import { Entity } from '../../../shared/domain/Entity';
 import { DomainError } from '../../../shared/domain/DomainError';
 import { Result } from '../../../shared/domain/Result';
 import type { ChallengeType } from './ChallengeType';
+import type { ChallengeUiTemplateId } from './ChallengeUiTemplate';
 
 export interface ChallengeProps {
   id: string;
@@ -19,6 +20,8 @@ export interface ChallengeProps {
   upiPayeeName: string;
   posterUrl?: string;
   dateRangeLabel?: string;
+  uiTemplate: ChallengeUiTemplateId;
+  showTotalAmountCollected: boolean;
   isActive: boolean;
   endsAt: string;
 }

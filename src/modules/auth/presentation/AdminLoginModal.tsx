@@ -27,6 +27,11 @@ export function AdminLoginModal({ loginAdmin, onClose, onSuccess }: AdminLoginMo
       return;
     }
 
+    if (res.value.role !== 'ADMIN') {
+      setError('Super Admin must sign in via the dedicated /superadmin link.');
+      return;
+    }
+
     onSuccess(res.value);
     onClose();
   };
@@ -43,8 +48,8 @@ export function AdminLoginModal({ loginAdmin, onClose, onSuccess }: AdminLoginMo
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Lock size={18} color="var(--primary)" />
-            <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>Admin Login</h2>
+            <Lock size={18} color="var(--lime)" />
+            <h2 style={{ margin: 0, fontSize: '18px' }}>Challenge Admin Login</h2>
           </div>
           <button type="button" className="btn btn-outline btn-sm" onClick={onClose}>
             <X size={16} />
@@ -53,7 +58,7 @@ export function AdminLoginModal({ loginAdmin, onClose, onSuccess }: AdminLoginMo
 
         <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '12px' }}>
           <div>
-            <label className="field-label">Email</label>
+            <label className="field-label">Admin Email</label>
             <input
               type="email"
               className="input-field"
@@ -75,7 +80,7 @@ export function AdminLoginModal({ loginAdmin, onClose, onSuccess }: AdminLoginMo
           </div>
 
           {error && (
-            <div style={{ color: 'var(--danger)', fontSize: '13px', fontWeight: 700 }}>{error}</div>
+            <div style={{ color: 'var(--danger)', fontSize: '13px', fontWeight: 600 }}>{error}</div>
           )}
 
           <button type="submit" className="btn btn-primary" disabled={loading}>

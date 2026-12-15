@@ -4,6 +4,7 @@ import type { PaymentStatus } from './PaymentStatus';
 export interface IParticipationQueryPort {
   findByChallenge(challengeId: string, status?: PaymentStatus): Promise<ParticipationProps[]>;
   findApprovedByChallenge(challengeId: string): Promise<ParticipationProps[]>;
+  findByChallengeAndPhone(challengeId: string, normalizedPhone: string): Promise<ParticipationProps | null>;
   findById(id: string): Promise<Participation | null>;
 }
 

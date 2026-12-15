@@ -1,5 +1,6 @@
 import type { ChallengeProgressSnapshot } from '../domain/Challenge';
 import type { ChallengeType } from '../domain/ChallengeType';
+import type { ChallengeUiTemplateId } from '../domain/ChallengeUiTemplate';
 
 export interface ChallengeDTO {
   id: string;
@@ -17,6 +18,8 @@ export interface ChallengeDTO {
   upiPayeeName: string;
   posterUrl?: string;
   dateRangeLabel?: string;
+  uiTemplate: ChallengeUiTemplateId;
+  showTotalAmountCollected: boolean;
   isActive: boolean;
   endsAt: string;
   progress: ChallengeProgressSnapshot;

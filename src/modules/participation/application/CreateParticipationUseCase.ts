@@ -4,7 +4,8 @@ import { DomainError } from '../../../shared/domain/DomainError';
 import { Result } from '../../../shared/domain/Result';
 import type { IChallengeRepository } from '../../challenge/domain/IChallengeRepository';
 import type { ProcessPaymentUseCase } from '../../payment/application/ProcessPaymentUseCase';
-import type { IParticipationCommandPort } from '../domain/IParticipationRepository';
+import type { IParticipationRepository } from '../domain/IParticipationRepository';
+import { normalizePhoneDigits } from '../../volunteer/application/VolunteerUseCases';
 import { Participation } from '../domain/Participation';
 import { PaymentStatus } from '../domain/PaymentStatus';
 import type { CreateParticipationInput, ParticipationDTO } from './ParticipationDTO';
@@ -14,7 +15,7 @@ export class CreateParticipationUseCase
 {
   public constructor(
     private readonly challengeRepo: IChallengeRepository,
-    private readonly participationCmd: IParticipationCommandPort,
+    private readonly participationRepo: IParticipationRepository,
     private readonly processPayment: ProcessPaymentUseCase,
     private readonly eventBus: IEventBus
   ) {}
@@ -25,6 +26,19 @@ export class CreateParticipationUseCase
     const challenge = await this.challengeRepo.findById(input.challengeId);
     if (!challenge) {
       return Result.fail(new DomainError('CHALLENGE_NOT_FOUND', 'Selected challenge was not found.'));
+    }
+
+    const existingForPhone = await this.participationRepo.findByChallengeAndPhone(
+      challenge.id,
+      normalizePhoneDigits(input.phoneNumber)
+    );
+    if (existingForPhone) {
+      return Result.fail(
+        new DomainError(
+          'PARTICIPATION_DUPLICATE_PHONE',
+          'This phone number is already registered in this challenge.'
+        )
+      );
     }
 
     const { quantity, amount } = challenge.computeContribution(input.quantityOrAmount);
@@ -86,7 +100,7 @@ export class CreateParticipationUseCase
       return entityRes;
     }
 
-    await this.participationCmd.save(entityRes.value);
+    await this.participationRepo.save(entityRes.value);
     this.eventBus.publish({
       eventName: 'ParticipationCreated',
       occurredAt: now,

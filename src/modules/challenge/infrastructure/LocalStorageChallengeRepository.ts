@@ -2,7 +2,7 @@ import type { IKeyValueStorage } from '../../../shared/infrastructure/LocalStora
 import { Challenge, type ChallengeProps } from '../domain/Challenge';
 import type { IChallengeRepository } from '../domain/IChallengeRepository';
 
-const STORAGE_KEY = 'oqera_challenges_v4';
+const STORAGE_KEY = 'oqera_challenges_v5';
 
 const SEED_CHALLENGES: ChallengeProps[] = [
   {
@@ -21,6 +21,8 @@ const SEED_CHALLENGES: ChallengeProps[] = [
     upiPayeeName: 'SSF Kanhangad Division',
     posterUrl: '/posters/kanhangad-biryani-challenge.jpg',
     dateRangeLabel: '2026 ആഗസ്റ്റ് 20 വ്യാഴം',
+    uiTemplate: 'MINIMAL_LIGHT',
+    showTotalAmountCollected: true,
     isActive: true,
     endsAt: '2026-08-20T23:59:59Z',
   },
@@ -40,6 +42,8 @@ const SEED_CHALLENGES: ChallengeProps[] = [
     upiPayeeName: 'MSF Tavanur Constituency',
     posterUrl: '/posters/tavanur-dates-challenge.jpg',
     dateRangeLabel: 'Jan 05 – Feb 15, 2026',
+    uiTemplate: 'ROYAL_MAROON',
+    showTotalAmountCollected: true,
     isActive: false,
     endsAt: '2026-02-15T23:59:59Z',
   },
@@ -58,6 +62,8 @@ const SEED_CHALLENGES: ChallengeProps[] = [
     upiId: 'alnoor.welfare@okicici',
     upiPayeeName: 'Al-Noor Welfare Trust',
     dateRangeLabel: 'Dec 2026',
+    uiTemplate: 'CHARCOAL_LIME',
+    showTotalAmountCollected: true,
     isActive: false,
     endsAt: '2026-12-31T23:59:59Z',
   },
@@ -76,6 +82,8 @@ const SEED_CHALLENGES: ChallengeProps[] = [
     upiId: 'oqera.care@okhdfcbank',
     upiPayeeName: 'OQERA Care Foundation',
     dateRangeLabel: 'Jan 2027',
+    uiTemplate: 'OCEAN_INDIGO',
+    showTotalAmountCollected: false,
     isActive: false,
     endsAt: '2027-01-15T23:59:59Z',
   },
@@ -95,6 +103,10 @@ export class LocalStorageChallengeRepository implements IChallengeRepository {
   private readAllRaw(): ChallengeProps[] {
     const raw = this.storage.getItem(STORAGE_KEY);
     return raw ? (JSON.parse(raw) as ChallengeProps[]) : SEED_CHALLENGES;
+  }
+
+  private writeAllRaw(items: ChallengeProps[]): void {
+    this.storage.setItem(STORAGE_KEY, JSON.stringify(items));
   }
 
   public async findAll(): Promise<Challenge[]> {
@@ -125,6 +137,23 @@ export class LocalStorageChallengeRepository implements IChallengeRepository {
       ...item,
       isActive: item.id === challengeId,
     }));
-    this.storage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    this.writeAllRaw(updated);
+  }
+
+  public async save(challenge: Challenge): Promise<void> {
+    const items = this.readAllRaw();
+    const next = challenge.props.isActive
+      ? items.map((i) => ({ ...i, isActive: false }))
+      : items;
+    next.push(challenge.props);
+    this.writeAllRaw(next);
+  }
+
+  public async update(challenge: Challenge): Promise<void> {
+    const items = this.readAllRaw();
+    const updated = items.map((item) =>
+      item.id === challenge.id ? challenge.props : item
+    );
+    this.writeAllRaw(updated);
   }
 }

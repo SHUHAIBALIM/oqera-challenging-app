@@ -22,7 +22,7 @@ export function LeaderboardSection({ challenge, snapshot }: LeaderboardSectionPr
   const isQty = challenge.type === 'QUANTITY_BASED';
 
   return (
-    <section className="app-card" style={{ padding: '20px' }}>
+    <section id="section-toppers" className="app-card" style={{ padding: '18px' }}>
       <div
         style={{
           display: 'flex',
@@ -33,18 +33,7 @@ export function LeaderboardSection({ challenge, snapshot }: LeaderboardSectionPr
           marginBottom: '14px',
         }}
       >
-        <h2
-          style={{
-            margin: 0,
-            fontSize: '14px',
-            fontWeight: 700,
-            color: 'var(--text-muted)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.05em',
-          }}
-        >
-          Leaderboard
-        </h2>
+        <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700 }}>Leaderboard</h2>
 
         <div className="pill-scroll">
           {tabs.map((tab) => {

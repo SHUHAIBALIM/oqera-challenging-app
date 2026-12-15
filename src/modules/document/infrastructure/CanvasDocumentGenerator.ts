@@ -1,5 +1,6 @@
 import type { ChallengeDTO } from '../../challenge/application/ChallengeDTO';
 import type { ParticipationDTO } from '../../participation/application/ParticipationDTO';
+import type { DocumentTemplate } from '../domain/DocumentTemplate';
 import type { IDocumentGenerator } from '../domain/IDocumentGenerator';
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -28,7 +29,8 @@ function drawRoundedRect(
 export class CanvasDocumentGenerator implements IDocumentGenerator {
   public async generateReceiptDataUrl(
     challenge: ChallengeDTO,
-    participation: ParticipationDTO
+    participation: ParticipationDTO,
+    template?: DocumentTemplate | null
   ): Promise<string> {
     const canvas = document.createElement('canvas');
     canvas.width = 900;
@@ -36,63 +38,68 @@ export class CanvasDocumentGenerator implements IDocumentGenerator {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context unavailable');
 
-    ctx.fillStyle = '#0b0f0e';
+    const bgColor = template?.backgroundColor ?? '#f8fafc';
+    const primary = template?.primaryColor ?? '#16a34a';
+    const accent = template?.accentColor ?? '#d97706';
+    const headX = Math.round(((template?.headingPlacement.xPercent ?? 6) / 100) * 900);
+    const headY = Math.round(((template?.headingPlacement.yPercent ?? 11) / 100) * 1120);
+    const badgeX = Math.round(((template?.badgePlacement.xPercent ?? 78) / 100) * 900);
+    const badgeY = Math.round(((template?.badgePlacement.yPercent ?? 7) / 100) * 1120);
+
+    ctx.fillStyle = bgColor;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Header band
-    const grad = ctx.createLinearGradient(0, 0, 900, 220);
-    grad.addColorStop(0, '#131817');
-    grad.addColorStop(1, '#1a2320');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 900, 220);
+    // Clean top bar
+    ctx.fillStyle = primary;
+    ctx.fillRect(0, 0, 900, 14);
 
-    ctx.fillStyle = '#a3e635';
-    ctx.font = '700 22px Inter, sans-serif';
-    ctx.fillText(challenge.organizationName, 56, 68);
+    ctx.fillStyle = primary;
+    ctx.font = '700 20px Inter, sans-serif';
+    ctx.fillText(challenge.organizationName, headX, Math.max(54, headY - 46));
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 36px Inter, sans-serif';
-    ctx.fillText('OFFICIAL PAYMENT RECEIPT', 56, 122);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 34px Inter, sans-serif';
+    ctx.fillText('OFFICIAL PAYMENT RECEIPT', headX, headY);
 
-    ctx.fillStyle = '#facc15';
-    ctx.font = '600 20px Inter, sans-serif';
-    ctx.fillText(challenge.title, 56, 166);
+    ctx.fillStyle = accent;
+    ctx.font = '600 19px Inter, sans-serif';
+    ctx.fillText(challenge.title, headX, headY + 38);
 
     // Status pill
     const isApproved = participation.paymentStatus === 'APPROVED';
-    ctx.fillStyle = isApproved ? 'rgba(74, 222, 128, 0.16)' : 'rgba(250, 204, 21, 0.16)';
-    drawRoundedRect(ctx, 640, 52, 204, 48, 24);
+    ctx.fillStyle = isApproved ? '#dcfce7' : '#fef3c7';
+    drawRoundedRect(ctx, badgeX - 102, badgeY - 24, 204, 46, 23);
     ctx.fill();
-    ctx.fillStyle = isApproved ? '#4ade80' : '#facc15';
-    ctx.font = '800 20px Inter, sans-serif';
+    ctx.fillStyle = isApproved ? '#15803d' : '#b45309';
+    ctx.font = '800 18px Inter, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(participation.paymentStatus, 742, 83);
+    ctx.fillText(participation.paymentStatus, badgeX, badgeY + 6);
     ctx.textAlign = 'left';
 
     // Card body
-    ctx.fillStyle = '#131817';
-    drawRoundedRect(ctx, 48, 250, 804, 720, 22);
+    ctx.fillStyle = '#ffffff';
+    drawRoundedRect(ctx, 48, 230, 804, 740, 22);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.strokeStyle = '#e2e8f0';
     ctx.lineWidth = 2;
     ctx.stroke();
 
     // Amount highlight
-    ctx.fillStyle = 'rgba(163, 230, 53, 0.12)';
-    drawRoundedRect(ctx, 80, 286, 740, 126, 16);
+    ctx.fillStyle = '#f8fafc';
+    drawRoundedRect(ctx, 80, 266, 740, 126, 16);
     ctx.fill();
 
-    ctx.fillStyle = '#a3e635';
-    ctx.font = '700 18px Inter, sans-serif';
-    ctx.fillText('TOTAL CONTRIBUTION', 112, 326);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 16px Inter, sans-serif';
+    ctx.fillText('TOTAL CONTRIBUTION', 112, 306);
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 48px Inter, sans-serif';
+    ctx.fillStyle = primary;
+    ctx.font = '800 44px Inter, sans-serif';
     const qtySuffix =
       challenge.type === 'QUANTITY_BASED'
         ? `  (${participation.quantity} ${challenge.unitLabel})`
         : '';
-    ctx.fillText(`₹${participation.amount.toLocaleString('en-IN')}${qtySuffix}`, 112, 386);
+    ctx.fillText(`₹${participation.amount.toLocaleString('en-IN')}${qtySuffix}`, 112, 366);
 
     const rows: [string, string][] = [
       ['Receipt ID', participation.id],
@@ -108,19 +115,19 @@ export class CanvasDocumentGenerator implements IDocumentGenerator {
       ['Date', new Date(participation.createdAt).toLocaleString('en-IN')],
     ];
 
-    let y = 468;
+    let y = 448;
     for (const [label, value] of rows) {
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 18px Inter, sans-serif';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 17px Inter, sans-serif';
       ctx.fillText(label, 84, y);
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '700 18px Inter, sans-serif';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 17px Inter, sans-serif';
       ctx.textAlign = 'right';
       ctx.fillText(value, 816, y);
       ctx.textAlign = 'left';
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.strokeStyle = '#f1f5f9';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(84, y + 18);
@@ -130,10 +137,14 @@ export class CanvasDocumentGenerator implements IDocumentGenerator {
       y += 60;
     }
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 18px Inter, sans-serif';
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 17px Inter, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`Challenge Link: /${challenge.shortCode}  •  Generated by OQERA`, 450, 1040);
+    ctx.fillText(
+      `${template?.footerText || 'Official Receipt'}  •  /${challenge.shortCode}`,
+      450,
+      1040
+    );
 
     return canvas.toDataURL('image/png');
   }
@@ -141,7 +152,8 @@ export class CanvasDocumentGenerator implements IDocumentGenerator {
   public async generateParticipationPosterDataUrl(
     challenge: ChallengeDTO,
     participation: ParticipationDTO,
-    photoDataUrl?: string
+    photoDataUrl?: string,
+    template?: DocumentTemplate | null
   ): Promise<string> {
     const canvas = document.createElement('canvas');
     canvas.width = 1080;
@@ -149,25 +161,23 @@ export class CanvasDocumentGenerator implements IDocumentGenerator {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context unavailable');
 
-    // Deep charcoal background
-    const bgGrad = ctx.createLinearGradient(0, 0, 1080, 1350);
-    bgGrad.addColorStop(0, '#0b0f0e');
-    bgGrad.addColorStop(0.5, '#131a18');
-    bgGrad.addColorStop(1, '#090c0b');
-    ctx.fillStyle = bgGrad;
+    const bgColor = template?.backgroundColor ?? '#0b0f0e';
+    const primary = template?.primaryColor ?? '#a3e635';
+    const accent = template?.accentColor ?? '#facc15';
+
+    ctx.fillStyle = bgColor;
     ctx.fillRect(0, 0, 1080, 1350);
 
-    // Sleek lime-gold frame
-    ctx.strokeStyle = '#a3e635';
-    ctx.lineWidth = 6;
-    drawRoundedRect(ctx, 32, 32, 1016, 1286, 30);
-    ctx.stroke();
+    // Optional custom background or challenge banner
+    const bannerSrc =
+      template?.customBackgroundUrl ??
+      (challenge.posterUrl
+        ? `${import.meta.env.BASE_URL}${challenge.posterUrl.replace(/^\/+/, '')}`
+        : undefined);
 
-    // Challenge poster header image if available
-    if (challenge.posterUrl) {
+    if (bannerSrc) {
       try {
-        const resolvedPoster = `${import.meta.env.BASE_URL}${challenge.posterUrl.replace(/^\/+/, '')}`;
-        const posterImg = await loadImage(resolvedPoster);
+        const posterImg = await loadImage(bannerSrc);
         ctx.save();
         drawRoundedRect(ctx, 64, 64, 952, 420, 22);
         ctx.clip();
@@ -177,93 +187,94 @@ export class CanvasDocumentGenerator implements IDocumentGenerator {
         ctx.drawImage(posterImg, 64 + (952 - w) / 2, 64 + (420 - h) / 2, w, h);
         ctx.restore();
       } catch {
-        // Fallback if poster fails to load
+        // Fallback if banner fails to load
       }
     }
 
-    // "I PARTICIPATED!" ribbon
-    ctx.fillStyle = '#a3e635';
-    drawRoundedRect(ctx, 290, 514, 500, 64, 32);
-    ctx.fill();
-    ctx.fillStyle = '#0b1203';
-    ctx.font = '800 28px Inter, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('I PARTICIPATED!', 540, 556);
-
-    // Participant card
-    ctx.fillStyle = '#18201e';
-    drawRoundedRect(ctx, 84, 610, 912, 570, 28);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = primary;
+    ctx.lineWidth = 6;
+    drawRoundedRect(ctx, 32, 32, 1016, 1286, 30);
     ctx.stroke();
 
-    // Avatar circle
-    const centerX = 540;
-    const centerY = 740;
-    const radius = 92;
+    // Card surface
+    ctx.fillStyle = '#ffffff';
+    drawRoundedRect(ctx, 84, 530, 912, 650, 28);
+    ctx.fill();
+
+    // Photo placement
+    const photoX = Math.round(((template?.photoPlacement.xPercent ?? 50) / 100) * 1080);
+    const photoY = Math.round(((template?.photoPlacement.yPercent ?? 52) / 100) * 1350);
+    const radius = Math.round((template?.photoPlacement.sizePx ?? 184) / 2);
 
     ctx.save();
     ctx.beginPath();
-    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    ctx.arc(photoX, photoY, radius, 0, Math.PI * 2);
     ctx.closePath();
     ctx.clip();
 
     if (photoDataUrl) {
       try {
         const userImg = await loadImage(photoDataUrl);
-        ctx.drawImage(userImg, centerX - radius, centerY - radius, radius * 2, radius * 2);
+        ctx.drawImage(userImg, photoX - radius, photoY - radius, radius * 2, radius * 2);
       } catch {
-        ctx.fillStyle = '#25312e';
-        ctx.fillRect(centerX - radius, centerY - radius, radius * 2, radius * 2);
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(photoX - radius, photoY - radius, radius * 2, radius * 2);
       }
     } else {
-      ctx.fillStyle = '#25312e';
-      ctx.fillRect(centerX - radius, centerY - radius, radius * 2, radius * 2);
-      ctx.fillStyle = '#a3e635';
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(photoX - radius, photoY - radius, radius * 2, radius * 2);
+      ctx.fillStyle = primary;
       ctx.font = '800 68px Inter, sans-serif';
+      ctx.textAlign = 'center';
       const initial = participation.participantName.charAt(0).toUpperCase() || 'P';
-      ctx.fillText(initial, centerX, centerY + 24);
+      ctx.fillText(initial, photoX, photoY + 24);
     }
     ctx.restore();
 
-    ctx.strokeStyle = '#facc15';
+    ctx.strokeStyle = accent;
     ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    ctx.arc(photoX, photoY, radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Name & Location
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 44px Inter, sans-serif';
-    ctx.fillText(participation.participantName, 540, 895);
+    // Heading / Name placement
+    const headX = Math.round(((template?.headingPlacement.xPercent ?? 50) / 100) * 1080);
+    const headY = Math.round(((template?.headingPlacement.yPercent ?? 66) / 100) * 1350);
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 26px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 44px Inter, sans-serif';
+    ctx.fillText(participation.participantName, headX, headY);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 25px Inter, sans-serif';
     ctx.fillText(
       `${participation.location.ward}, ${participation.location.locality} • ${participation.location.district}`,
-      540,
-      942
+      headX,
+      headY + 46
     );
 
-    // Contribution highlight pill
-    ctx.fillStyle = '#facc15';
-    drawRoundedRect(ctx, 210, 995, 660, 110, 20);
+    // Contribution badge placement
+    const badgeX = Math.round(((template?.badgePlacement.xPercent ?? 50) / 100) * 1080);
+    const badgeY = Math.round(((template?.badgePlacement.yPercent ?? 77) / 100) * 1350);
+
+    ctx.fillStyle = primary;
+    drawRoundedRect(ctx, badgeX - 310, badgeY - 52, 620, 96, 20);
     ctx.fill();
 
-    ctx.fillStyle = '#171202';
-    ctx.font = '800 40px Inter, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 36px Inter, sans-serif';
     const contribText =
       challenge.type === 'QUANTITY_BASED'
         ? `${participation.quantity} ${challenge.unitLabel} • ₹${participation.amount.toLocaleString('en-IN')}`
         : `₹${participation.amount.toLocaleString('en-IN')} Contributed`;
-    ctx.fillText(contribText, 540, 1064);
+    ctx.fillText(contribText, badgeX, badgeY + 10);
 
-    // Footer short link
-    ctx.fillStyle = '#a3e635';
+    // Footer
+    ctx.fillStyle = accent;
     ctx.font = '700 24px Inter, sans-serif';
     ctx.fillText(
-      `${challenge.organizationName}  •  /${challenge.shortCode}`,
+      `${template?.footerText || challenge.organizationName}  •  /${challenge.shortCode}`,
       540,
       1256
     );

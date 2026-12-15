@@ -6,4 +6,6 @@ export interface IChallengeRepository {
   findByShortCode(shortCode: string): Promise<Challenge | null>;
   findActive(): Promise<Challenge | null>;
   setActive(challengeId: string): Promise<void>;
+  save(challenge: Challenge): Promise<void>;
+  update(challenge: Challenge): Promise<void>;
 }

@@ -2,12 +2,14 @@ import { useEffect, useState, type ChangeEvent } from 'react';
 import { Download, ImagePlus, FileText, Sparkles, X, CheckCircle2 } from 'lucide-react';
 import type { ChallengeDTO } from '../../challenge/application/ChallengeDTO';
 import type { ParticipationDTO } from '../../participation/application/ParticipationDTO';
+import type { DocumentTemplate } from '../domain/DocumentTemplate';
 import type { IDocumentGenerator } from '../domain/IDocumentGenerator';
 
 interface ParticipationSuccessModalProps {
   challenge: ChallengeDTO;
   participation: ParticipationDTO;
   documentGenerator: IDocumentGenerator;
+  templates: DocumentTemplate[];
   onClose: () => void;
 }
 
@@ -24,23 +26,27 @@ export function ParticipationSuccessModal({
   challenge,
   participation,
   documentGenerator,
+  templates,
   onClose,
 }: ParticipationSuccessModalProps) {
   const [posterUrl, setPosterUrl] = useState<string | null>(null);
   const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>();
   const [downloadingReceipt, setDownloadingReceipt] = useState(false);
 
+  const receiptTpl = templates.find((t) => t.kind === 'RECEIPT') ?? null;
+  const posterTpl = templates.find((t) => t.kind === 'POSTER') ?? null;
+
   useEffect(() => {
     let active = true;
     void documentGenerator
-      .generateParticipationPosterDataUrl(challenge, participation, photoDataUrl)
+      .generateParticipationPosterDataUrl(challenge, participation, photoDataUrl, posterTpl)
       .then((url) => {
         if (active) setPosterUrl(url);
       });
     return () => {
       active = false;
     };
-  }, [challenge, participation, photoDataUrl, documentGenerator]);
+  }, [challenge, participation, photoDataUrl, posterTpl, documentGenerator]);
 
   const handlePhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -57,7 +63,11 @@ export function ParticipationSuccessModal({
   const handleDownloadReceipt = async () => {
     setDownloadingReceipt(true);
     try {
-      const url = await documentGenerator.generateReceiptDataUrl(challenge, participation);
+      const url = await documentGenerator.generateReceiptDataUrl(
+        challenge,
+        participation,
+        receiptTpl
+      );
       triggerDownload(url, `receipt-${challenge.shortCode}-${participation.id}.png`);
     } finally {
       setDownloadingReceipt(false);
@@ -82,7 +92,7 @@ export function ParticipationSuccessModal({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <CheckCircle2 size={20} color="var(--success)" />
-            <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>Participation Confirmed</h2>
+            <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>Verified &amp; Ready</h2>
           </div>
           <button type="button" className="btn btn-outline btn-sm" onClick={onClose}>
             <X size={16} />
@@ -96,7 +106,7 @@ export function ParticipationSuccessModal({
             alignItems: 'center',
             padding: '12px',
             borderRadius: '12px',
-            background: 'var(--surface-muted)',
+            background: 'var(--surface-elevated)',
             border: '1px solid var(--border)',
             marginBottom: '14px',
           }}
@@ -104,11 +114,11 @@ export function ParticipationSuccessModal({
           <div>
             <div style={{ fontWeight: 800, fontSize: '15px' }}>{participation.participantName}</div>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-              Ref: {participation.transactionRef ?? participation.id}
+              {participation.transactionRef ?? participation.id}
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontWeight: 800, fontSize: '16px', color: 'var(--primary)' }}>
+            <div style={{ fontWeight: 800, fontSize: '16px', color: 'var(--lime-strong)' }}>
               ₹{participation.amount.toLocaleString('en-IN')}
             </div>
             <span
@@ -134,7 +144,7 @@ export function ParticipationSuccessModal({
 
           <label className="btn btn-outline" style={{ cursor: 'pointer' }}>
             <ImagePlus size={16} />
-            {photoDataUrl ? 'Change Photo' : 'Add Your Photo'}
+            {photoDataUrl ? 'Change Photo' : 'Add Photo'}
             <input type="file" accept="image/*" onChange={handlePhotoUpload} style={{ display: 'none' }} />
           </label>
         </div>
@@ -145,9 +155,8 @@ export function ParticipationSuccessModal({
               style={{
                 borderRadius: '14px',
                 overflow: 'hidden',
-                border: '1.5px solid var(--border)',
-                background: '#3b070b',
-                maxWidth: '340px',
+                border: '1px solid var(--border)',
+                maxWidth: '300px',
                 margin: '0 auto',
               }}
             >
@@ -160,12 +169,12 @@ export function ParticipationSuccessModal({
 
             <button
               type="button"
-              className="btn btn-gold"
+              className="btn btn-primary"
               style={{ width: '100%', minHeight: '48px', fontSize: '15px' }}
               onClick={handleDownloadPoster}
             >
               <Sparkles size={16} />
-              Download Participation Poster
+              Download Poster
               <Download size={16} />
             </button>
           </div>

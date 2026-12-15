@@ -1,4 +1,5 @@
 import type { IKeyValueStorage } from '../../../shared/infrastructure/LocalStorageAdapter';
+import { normalizePhoneDigits } from '../../volunteer/application/VolunteerUseCases';
 import type { IParticipationRepository } from '../domain/IParticipationRepository';
 import { Participation, type ParticipationProps } from '../domain/Participation';
 import { PaymentStatus } from '../domain/PaymentStatus';
@@ -141,6 +142,19 @@ export class LocalStorageParticipationRepository implements IParticipationReposi
 
   public async findApprovedByChallenge(challengeId: string): Promise<ParticipationProps[]> {
     return this.findByChallenge(challengeId, PaymentStatus.APPROVED);
+  }
+
+  public async findByChallengeAndPhone(
+    challengeId: string,
+    normalizedPhone: string
+  ): Promise<ParticipationProps | null> {
+    return (
+      this.readAllRaw().find(
+        (item) =>
+          item.challengeId === challengeId &&
+          normalizePhoneDigits(item.phoneNumber) === normalizedPhone
+      ) ?? null
+    );
   }
 
   public async findById(id: string): Promise<Participation | null> {
